@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="ky">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Фейк камера — тамаша</title>
+<style>
+  :root{--bg:#0f1724;--card:#0b1220;--accent:#f59e0b;--muted:#94a3b8}
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;background:linear-gradient(180deg,#021124 0%, #071428 100%);color:#e6eef8}
+  .wrap{max-width:760px;margin:36px auto;padding:28px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.05));border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,0.5)}
+  h1{margin:0 0 8px;font-size:20px}
+  p.lead{margin:0 0 18px;color:var(--muted)}
+  .stage{display:grid;grid-template-columns:1fr 320px;gap:18px}
+  .camBox{background:linear-gradient(180deg,#071426,#071220);border-radius:12px;padding:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:360px;border:1px solid rgba(255,255,255,0.03)}
+  .screen{width:100%;height:260px;background:linear-gradient(180deg,#031226,#071325);border-radius:8px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+  .fakeLens{width:140px;height:140px;border-radius:50%;background:radial-gradient(circle at 30% 30%, rgba(255,255,255,0.06), rgba(255,255,255,0.02)), linear-gradient(180deg,#0b1220,#021226);display:flex;align-items:center;justify-content:center;box-shadow:inset 0 10px 30px rgba(255,255,255,0.02)}
+  .bigText{font-size:14px;color:var(--muted)}
+  .controls{margin-top:14px;display:flex;gap:8px}
+  button{background:var(--accent);border:none;padding:10px 14px;border-radius:8px;color:#072127;font-weight:600;cursor:pointer;box-shadow:0 6px 18px rgba(245,158,11,0.12)}
+  button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted);font-weight:500}
+  .side{padding:12px;background:linear-gradient(180deg,#061426,#041226);border-radius:10px;border:1px solid rgba(255,255,255,0.02)}
+  .log{font-size:13px;color:var(--muted);min-height:76px}
+  .progressWrap{margin-top:12px}
+  .progress{width:100%;height:12px;background:rgba(255,255,255,0.03);border-radius:8px;overflow:hidden}
+  .bar{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),#f97316);transition:width 300ms linear}
+  .photoPreview{margin-top:12px;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,0.03);background:#081424;padding:8px}
+  canvas{max-width:100%;display:block}
+  .note{font-size:12px;color:#9fb0c9;margin-top:10px}
+  footer{margin-top:18px;font-size:12px;color:var(--muted)}
+  /* little animation for dots */
+  .dots::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:6px;background:currentColor;box-shadow:14px 0 0 currentColor,28px 0 0 currentColor;animation:dotPulse 1s infinite}
+  @keyframes dotPulse{0%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-6px)}100%{opacity:.25;transform:translateY(0)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Фейк камера — тамаша 😄</h1>
+  <p class="lead">Бул барак эч качан сиздин камераңызды колдобойт. Бардык аракеттер локалдуу жана имитацияланган — жөн гана күлкүлүү эффект үчүн колдонулат.</p>
+
+  <div class="stage">
+    <div class="camBox">
+      <div class="screen" id="screen">
+        <div style="text-align:center;">
+          <div class="fakeLens" id="lens">
+            <div class="bigText" id="statusText">Камера дайын эмес</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="startBtn">Тамаша баштоо</button>
+        <button class="ghost" id="stopBtn" disabled>Токтотуу</button>
+        <button class="ghost" id="downloadBtn" disabled>Сактап алуу</button>
+      </div>
+
+      <div class="photoPreview" id="previewWrap" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong>Сүрөт (фейк)</strong>
+          <span id="caption" style="color:var(--muted);font-size:13px">😂 Пранк</span>
+        </div>
+        <canvas id="photoCanvas" width="640" height="480"></canvas>
+      </div>
+
+      <div class="note">Эскертүү: бул жөн гана тамаша. Башкалардын уруксатынсыз чыныгы камерага аракет кылбаңыз.</div>
+    </div>
+
+    <div class="side">
+      <div><strong>Жарыяланмалар</strong></div>
+      <div class="log" id="log">Жаңы — "Тамаша баштоо" баскычын чык.</div>
+
+      <div class="progressWrap">
+        <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;color:var(--muted)"><span>Прогресс</span><span id="pct">0%</span></div>
+        <div class="progress"><div class="bar" id="bar"></div></div>
+      </div>
+
+      <div style="margin-top:12px;font-size:13px;color:var(--muted)"><strong>Кандай иштейт?</strong>
+        <ul style="padding-left:18px;margin:6px 0 0;color:var(--muted)">
+          <li>Кнопка басылса — жасалма уруксат суралып, прогресс пайда болот.</li>
+          <li>Андан соң жасалма "сүрөт" генерацияланып, алдын ала көрсөтүлөт.</li>
+          <li>Сиз сүрөттү локалдуу сактап же жаба аласыз.</li>
+        </ul>
+      </div>
+
+      <footer>Түзүлгөн: тамаша үчүн. Колдонуу жөнөкөй жана коопсуз.</footer>
+    </div>
+  </div>
+</div>
+
+<script>
+const startBtn = document.getElementById('startBtn');
+const stopBtn  = document.getElementById('stopBtn');
+const downloadBtn = document.getElementById('downloadBtn');
+const log = document.getElementById('log');
+const bar = document.getElementById('bar');
+const pct = document.getElementById('pct');
+const statusText = document.getElementById('statusText');
+const previewWrap = document.getElementById('previewWrap');
+const canvas = document.getElementById('photoCanvas');
+const ctx = canvas.getContext('2d');
+const caption = document.getElementById('caption');
+
+let running = false;
+let progress = 0;
+let intervalId = null;
+
+// утилитар функция: логко чыгаруу
+function appendLog(text){
+  const t = `<div style="margin-bottom:6px">${text}</div>`;
+  log.innerHTML = t + log.innerHTML;
+}
+
+// кездемен сүрөт түзүү (локалдуу canvas'те)
+function generateFakePhoto(){
+  const w = canvas.width;
+  const h = canvas.height;
+
+  // фон
+  const grad = ctx.createLinearGradient(0,0,w,h);
+  const colors = [
+    ['#0ea5a4','#7dd3fc'],
+    ['#f97316','#fca5a5'],
+    ['#60a5fa','#a78bfa'],
+    ['#34d399','#bbf7d0'],
+    ['#f472b6','#fef3c7']
+  ];
+  const pick = colors[Math.floor(Math.random()*colors.length)];
+  grad.addColorStop(0, pick[0]);
+  grad.addColorStop(1, pick[1]);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0,0,w,h);
+
+  // рамка
+  ctx.strokeStyle = "rgba(255,255,255,0.06)";
+  ctx.lineWidth = 8;
+  ctx.strokeRect(10,10,w-20,h-20);
+
+  // чоң күлкү жүзү (эмодзи стили)
+  const cx = w/2, cy = h/2;
+  const r = Math.min(w,h)/4;
+  ctx.beginPath();
+  ctx.fillStyle = "rgba(255,255,255,0.9)";
+  ctx.arc(cx, cy - 20, r, 0, Math.PI*2);
+  ctx.fill();
+
+  // көздөр
+  ctx.fillStyle = "#0b1220";
+  ctx.beginPath(); ctx.arc(cx - r/2.6, cy - 30, r/6, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx + r/2.6, cy - 30, r/6, 0, Math.PI*2); ctx.fill();
+
+  // күлкү
+  ctx.beginPath();
+  ctx.fillStyle = "#0b1220";
+  ctx.ellipse(cx, cy + 10, r*0.9, r*0.55, 0, 0, Math.PI);
+  ctx.fill();
+
+  // жаркылыктар
+  ctx.fillStyle = "rgba(255,255,255,0.6)";
+  ctx.beginPath(); ctx.arc(cx - r/2.9, cy - 32, r/14, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx + r/2.9, cy - 32, r/14, 0, Math.PI*2); ctx.fill();
+
+  // small badge text
+  ctx.fillStyle = "rgba(0,0,0,0.6)";
+  ctx.font = "bold 18px sans-serif";
+  ctx.textAlign = "right";
+  ctx.fillText("Пранк", w - 18, h - 18);
+}
+
+// прогрессти эмуляциялоо
+function startFakeCamera(){
+  if (running) return;
+  running = true;
+  startBtn.disabled = true;
+  stopBtn.disabled = false;
+  appendLog('<strong>Пранк башталды.</strong> Камера уруксаты суралышы имитацияланууда...');
+  statusText.textContent = 'Камера суралууда…';
+  statusText.classList.add('dots');
+
+  progress = 0;
+  bar.style.width = '0%';
+  pct.textContent = '0%';
+  previewWrap.style.display = 'none';
+  downloadBtn.disabled = true;
+
+  // имитация: 2-4 сек ичинде уруксат, андан кийин тарифтүү прогресс менен сүрөт түзүү
+  const totalMs = 3500 + Math.floor(Math.random()*2200);
+  const steps = 40;
+  const stepMs = Math.max(60, Math.floor(totalMs/steps));
+  let step = 0;
+
+  intervalId = setInterval(()=>{
+    step++;
+    progress = Math.min(100, Math.round((step/steps)*100));
+    bar.style.width = progress + '%';
+    pct.textContent = progress + '%';
+
+    if (step === Math.floor(steps*0.25)){
+      appendLog('Сизден камерага уруксат суралып жатканынын имитациясы көрсөтүлдү.');
+      statusText.textContent = 'Колдонуучу уруксаты күтүлүүдө';
+    } else if (step === Math.floor(steps*0.55)){
+      appendLog('Уруксат берилди (фейк). Сүрөт тартылууда...');
+      statusText.textContent = 'Сүрөт тартылууда…';
+    } else if (step >= steps){
+      clearInterval(intervalId);
+      running = false;
+      statusText.classList.remove('dots');
+      statusText.textContent = 'Сүрөт тартылды!';
+      bar.style.width = '100%';
+      pct.textContent = '100%';
+      appendLog('<strong>Сүрөт даяр!</strong> Алгачкы көрүнүштү караңыз же сактап алыңыз.');
+      // генерация жана көрсөтүү
+      generateFakePhoto();
+      previewWrap.style.display = 'block';
+      downloadBtn.disabled = false;
+      stopBtn.disabled = true;
+
+      // жарнамалык caption (ар кандай эмоция)
+      const captions = ['😂 Пранк!', '📸 Сүрөт тартылды', '😎 Стайл жаркыйып турат', '😅 Сизди таап койдум', '🎉 Ыраазы болуңуз — тамаша'];
+      caption.textContent = captions[Math.floor(Math.random()*captions.length)];
+    }
+  }, stepMs);
+}
+
+function stopFakeCamera(){
+  if (!running) return;
+  clearInterval(intervalId);
+  running = false;
+  startBtn.disabled = false;
+  stopBtn.disabled = true;
+  appendLog('Пранк кол менен токтотулду.');
+  statusText.classList.remove('dots');
+  statusText.textContent = 'Токтотулду';
+  bar.style.width = '0%';
+  pct.textContent = '0%';
+}
+
+// локалдуу сактап алуу (download)
+function downloadCanvas(){
+  const url = canvas.toDataURL('image/png');
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `prank_photo_${Date.now()}.png`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  appendLog('Сиз сүрөттү локалдуу сактап алдыңыз (браузериңиздин жүктөөлөр папкасына).');
+}
+
+startBtn.addEventListener('click', startFakeCamera);
+stopBtn.addEventListener('click', stopFakeCamera);
+downloadBtn.addEventListener('click', downloadCanvas);
+
+// Биринчи жолу көрүү үчүн бир нече кадр генерация жасап коюп коёлу (фейк тизер)
+(function initPreview(){
+  ctx.fillStyle = "#061425";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle = "#9fb0c9";
+  ctx.font = "20px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("Фейк камера — тамаша", canvas.width/2, canvas.height/2 - 10);
+  ctx.font = "14px sans-serif";
+  ctx.fillText("Тамаша баштоо баскычын чык", canvas.width/2, canvas.height/2 + 18);
+})();
+</script>
+</body>
+</html>
